@@ -1,4 +1,4 @@
-config AVG_TEMP
+menuconfig AVG_TEMP
     bool "SensorHub moving-average temperature driver"
     default y
     depends on DT_HAS_SENSORHUB_AVG_TEMP_ENABLED
@@ -6,3 +6,39 @@ config AVG_TEMP
     help 
         Enable the sensorhub,avg-temp driver: a moving average wrapper over an underlying temperature sensor,
         exposed through the standard sensor api 
+
+if AVG_TEMP 
+
+config AVG_TEMP_MAX_WINDOW
+    int "Maximum averaging window (simple-average ring buffer size)"
+    range 1 64
+    default 16
+    help
+        Upper bound on a node window size 
+        and the size of the per-instance ring
+        buffer used by the simple moving average. 
+        Each slot costs 4 bytes of RAM per device
+        so this trades memory for the maximum 
+        achievable smoothing. Ignored by exponential
+        moving average, which needs no ring buffer. 
+
+choice AVG_TEMP_MODE
+    prompt "Averaging algorithm"
+    default AVG_TEMP_MODE_SMA
+    help 
+        Which smoothing algorithm driver uses
+
+config AVG_TEMP_MODE_SMA
+    bool "Simple moving average (SMA)"
+
+config AVG_TEMP_MODE_EMA
+    bool "Exponential moving average (EMA)"
+
+endchoice
+
+# Below is for adding logging option for our module
+module = AVG_TEMP
+module-str = avg_temp
+source "subsys/logging/Kconfig.template.log_config"
+
+endif #AVG_TEMP

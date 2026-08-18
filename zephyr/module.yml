@@ -4,4 +4,6 @@ build:
   cmake: .
   kconfig: KConfig # path to module Kconfig file
   settings:
-    dts_root: .   # add the module root to DTS_ROOT, so the build searches <module>/dts/bindings/ for binding
+    dts_root: .   
+    # add the module root to DTS_ROOT, so the build searches <module>/dts/bindings/
+    # for binding

@@ -31,12 +31,45 @@ struct avg_temp_config {
 /* Runtime state (mutable, lives in RAM) */
 struct avg_temp_data {
     struct  k_mutex lock;
+#if defined(CONFIG_AVG_TEMP_MODE_SMA)
     int32_t ring[AVG_TEMP_MAX_WINDOW];
     int8_t  head;
+#endif 
     uint8_t count;
     int32_t avg_temp;
 };
 
+
+static void avg_temp_accumulate(const struct avg_temp_config *cfg, struct avg_temp_data *data, int32_t temp_val) {
+
+#if defined(CONFIG_AVG_TEMP_MODE_EMA)
+    /* Exponential moving average: 
+         avg += (sample - avg)/ window
+    */
+    if(data->count == 0) {
+        data->avg_temp = temp_val;
+        data->count = 1;
+    } else {
+        data->avg_temp += (temp_val - data->avg_temp) / cfg->window;
+    }
+
+#else 
+        data->ring[data->head] = temp_val;
+        data->head = (data->head + 1) % cfg->window;
+        if(data->count < cfg->window) {
+            data->count++;
+        }
+
+        int64_t sum = 0;
+        for(uint8_t i=0; i<data->count;i++) {
+            sum += data->ring[i];
+        }
+        data->avg_temp = (int32_t)(sum / data->count);
+
+#endif 
+
+
+}
 
 
 static int avg_temp_sample_fetch(const struct device *dev, enum sensor_channel chan) {
@@ -61,19 +94,9 @@ static int avg_temp_sample_fetch(const struct device *dev, enum sensor_channel c
 
     /* Push the newest reading into the ring buffer */
     k_mutex_lock(&data->lock,K_FOREVER);
-    data->ring[data->head] = (int32_t)sensor_value_to_milli(&v);
-    data->head = (data->head + 1) % cfg->window;
-    if(data->count < cfg->window) {
-        data->count++;
-    }
+    avg_temp_accumulate(cfg,data,(int32_t)sensor_value_to_milli(&v));
     k_mutex_unlock(&data->lock);
 
-    /* Recompute the average over the valid samples */
-    int64_t sum = 0;
-    for(uint8_t i = 0; i< data->count; i++) {
-        sum += data->ring[i];
-    }
-    data->avg_temp = (int32_t)(sum / data->count);
 
     return 0;
 }
@@ -128,7 +151,7 @@ static int avg_temp_init(const struct device *dev) {
 
 #define AVG_TEMP_INIT(inst)                                              \
     BUILD_ASSERT(DT_INST_PROP(inst, window_size) >= 1 &&                 \
-                 DT_INST_PROP(inst, window_size) <= AVG_TEMP_MAX_WINDOW, \
+                 DT_INST_PROP(inst, window_size) <= CONFIG_AVG_TEMP_MAX_WINDOW, \
                  "window size must be between 1 and 16");                \
                                                                          \
     static struct avg_temp_data avg_temp_data_##inst;                    \
