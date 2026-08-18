@@ -1,0 +1,8 @@
+config AVG_TEMP
+    bool "SensorHub moving-average temperature driver"
+    default y
+    depends on DT_HAS_SENSORHUB_AVG_TEMP_ENABLED
+    depends on SENSOR 
+    help 
+        Enable the sensorhub,avg-temp driver: a moving average wrapper over an underlying temperature sensor,
+        exposed through the standard sensor api 

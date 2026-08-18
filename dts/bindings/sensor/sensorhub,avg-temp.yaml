@@ -1,0 +1,21 @@
+description: |
+  Moving-average wrapper over an underlying temperature sensor. Reads the referenced sensor's die temperature 
+  channel and exposes a smoothed value through the standard sensor API. 
+
+compatible: "sensorhub,avg-temp"
+
+include: sensor-device.yaml
+
+properties:
+
+  source:
+    type: phandle
+    required: true 
+    description: The underlying temperature sensor to read and average 
+
+  window-size:
+    type: int 
+    default: 4
+    description: Number of samples in the moving average (1 to 16)
+
+    
